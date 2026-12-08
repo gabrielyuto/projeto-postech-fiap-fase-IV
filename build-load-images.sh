@@ -4,6 +4,7 @@ set -euo pipefail
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 KIND_CLUSTER="${KIND_CLUSTER:-toggle-master}"
 MICROSERVICES_DIR="$REPO_ROOT/toggle-master/microsservices"
+SERVICES=(auth evaluation flag targeting analytics)
 
 if ! command -v docker >/dev/null 2>&1 || ! command -v kind >/dev/null 2>&1; then
   echo "Erro: este script precisa de docker e kind instalados." >&2
@@ -17,7 +18,28 @@ if ! kind get clusters | grep -Fxq "$KIND_CLUSTER"; then
   exit 1
 fi
 
-for name in auth evaluation flag targeting analytics; do
+if [[ $# -gt 0 ]]; then
+  target="$1"
+  valid=false
+  for s in "${SERVICES[@]}"; do
+    if [[ "$s" == "$target" ]]; then
+      valid=true
+      break
+    fi
+  done
+
+  if [[ "$valid" != true ]]; then
+    echo "Erro: serviço '$target' inválido." >&2
+    echo "Serviços disponíveis: ${SERVICES[*]}" >&2
+    exit 1
+  fi
+
+  targets=("$target")
+else
+  targets=("${SERVICES[@]}")
+fi
+
+for name in "${targets[@]}"; do
   image="${name}-service:latest"
   context="$MICROSERVICES_DIR/${name}-service-main"
 

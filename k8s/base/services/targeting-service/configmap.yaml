@@ -5,3 +5,11 @@ metadata:
 data:
   PORT: "8003"
   AUTH_SERVICE_URL: "http://auth-service:8001"
+  OTEL_SERVICE_NAME: "targeting-service"
+  OTEL_TRACES_EXPORTER: "otlp"
+  OTEL_METRICS_EXPORTER: "otlp"
+  OTEL_LOGS_EXPORTER: "otlp"
+  OTEL_EXPORTER_OTLP_PROTOCOL: "http/protobuf"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector.observability.svc.cluster.local:4318"
+  OTEL_RESOURCE_ATTRIBUTES: "deployment.environment=development"
+  OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED: "true"
