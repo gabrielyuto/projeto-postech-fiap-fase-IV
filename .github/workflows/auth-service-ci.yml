@@ -39,7 +39,7 @@ jobs:
   # ============================================
   lint:
     name: 🔍 Lint Code
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
@@ -61,7 +61,7 @@ jobs:
 
   security:
     name: 🔒 Security Scan
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: 📥 Checkout
         uses: actions/checkout@v4
@@ -103,7 +103,7 @@ jobs:
   # ============================================
   build:
     name: 🏗️ Build, Scan & Push (ECR)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [lint, security]
     permissions:
       contents: read
