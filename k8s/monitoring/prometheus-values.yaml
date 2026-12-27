@@ -11,7 +11,7 @@ prometheus:
         memory: 2Gi
 
 grafana:
-  adminPassword: "admin"
+  adminPassword: admin
   livenessProbe:
     initialDelaySeconds: 60
     failureThreshold: 10

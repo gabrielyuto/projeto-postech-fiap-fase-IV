@@ -27,6 +27,12 @@ singleBinary:
       memory: 512Mi
   persistence:
     enabled: false
+  extraVolumes:
+    - name: var-loki
+      emptyDir: {}
+  extraVolumeMounts:
+    - name: var-loki
+      mountPath: /var/loki
 
 read:
   replicas: 0
