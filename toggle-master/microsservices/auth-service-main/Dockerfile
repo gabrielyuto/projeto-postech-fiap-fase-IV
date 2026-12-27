@@ -2,15 +2,16 @@
 # =========================================================
 # Etapa 1: Build
 # =========================================================
-FROM golang:1.24-alpine AS builder
+FROM golang:1.26-alpine AS builder
 
 WORKDIR /app
 
 COPY go.mod go.sum ./
+RUN go mod download
+
 COPY . .
 
-RUN go mod download && \
-    CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o auth-service .
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o auth-service .
 
 # =========================================================
 # Etapa 2: Runtime
@@ -23,7 +24,7 @@ RUN apk add --no-cache ca-certificates && \
     addgroup -g 1000 appuser && \
     adduser -D -u 1000 -G appuser appuser
 
-COPY --from=builder /app/auth-service .
+COPY --from=builder --chown=appuser:appuser /app/auth-service .
 
 USER appuser
 

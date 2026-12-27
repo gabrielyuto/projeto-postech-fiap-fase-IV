@@ -2,8 +2,9 @@ package main
 
 import (
 	"encoding/json"
-	"log"
+	"log/slog"
 	"net/http"
+	"strings"
 )
 
 type EvaluationResponse struct {
@@ -38,7 +39,16 @@ func (a *App) evaluationHandler(w http.ResponseWriter, r *http.Request) {
 			result = false
 		} else {
 			// Outros erros (serviços offline, etc)
-			log.Printf("Erro ao avaliar flag '%s': %v", flagName, err)
+			safeFlagName := strings.ReplaceAll(flagName, "\n", "")
+			safeFlagName = strings.ReplaceAll(safeFlagName, "\r", "")
+
+			safeErr := strings.ReplaceAll(err.Error(), "\n", "")
+			safeErr = strings.ReplaceAll(safeErr, "\r", "")
+
+			slog.Error("Erro ao avaliar flag",
+				"flag", safeFlagName,
+				"error", safeErr,
+			)
 			http.Error(w, `{"error": "Erro interno ao avaliar a flag"}`, http.StatusBadGateway)
 			return
 		}

@@ -2,7 +2,8 @@ package main
 
 import (
 	"encoding/json"
-	"log"
+	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/aws/aws-sdk-go/aws"
@@ -19,9 +20,19 @@ type EvaluationEvent struct {
 
 // sendEvaluationEvent envia um evento para a fila SQS
 func (a *App) sendEvaluationEvent(userID, flagName string, result bool) {
+	safeUserID := strings.ReplaceAll(userID, "\n", "")
+	safeUserID = strings.ReplaceAll(safeUserID, "\r", "")
+
+	safeFlagName := strings.ReplaceAll(flagName, "\n", "")
+	safeFlagName = strings.ReplaceAll(safeFlagName, "\r", "")
+
 	// Se a URL da fila não foi configurada, apenas loga localmente e sai.
 	if a.SqsSvc == nil || a.SqsQueueURL == "" {
-		log.Printf("[SQS_DISABLED] Evento: User '%s', Flag '%s', Result '%t'", userID, flagName, result)
+		slog.Info("[SQS_DISABLED] Evento",
+			"user_id", safeUserID,
+			"flag", safeFlagName,
+			"result", result,
+		)
 		return
 	}
 
@@ -34,7 +45,12 @@ func (a *App) sendEvaluationEvent(userID, flagName string, result bool) {
 
 	body, err := json.Marshal(event)
 	if err != nil {
-		log.Printf("Erro ao serializar evento SQS: %v", err)
+		safeErr := strings.ReplaceAll(err.Error(), "\n", "")
+		safeErr = strings.ReplaceAll(safeErr, "\r", "")
+		slog.Error("Erro ao serializar evento SQS",
+			"flag", safeFlagName,
+			"error", safeErr,
+		)
 		return
 	}
 
@@ -45,8 +61,14 @@ func (a *App) sendEvaluationEvent(userID, flagName string, result bool) {
 	})
 
 	if err != nil {
-		log.Printf("Erro ao enviar mensagem para SQS: %v", err)
-	} else {
-		log.Printf("Evento de avaliação enviado para SQS (Flag: %s)", flagName)
+		safeErr := strings.ReplaceAll(err.Error(), "\n", "")
+		safeErr = strings.ReplaceAll(safeErr, "\r", "")
+		slog.Error("Erro ao enviar mensagem para SQS",
+			"flag", safeFlagName,
+			"error", safeErr,
+		)
+		return
 	}
+
+	slog.Info("Evento de avaliação enviado para SQS", "flag", safeFlagName)
 }
