@@ -5,10 +5,11 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
-	"io/ioutil"
-	"log"
+	"io"
+	"log/slog"
 	"net/http"
 	"os"
+	"strings"
 	"sync"
 	"time"
 )
@@ -33,21 +34,29 @@ func (a *App) getDecision(userID, flagName string) (bool, error) {
 // getCombinedFlagInfo busca os dados no Redis, com fallback para os microsserviços
 func (a *App) getCombinedFlagInfo(flagName string) (*CombinedFlagInfo, error) {
 	cacheKey := fmt.Sprintf("flag_info:%s", flagName)
+	safeFlagName := strings.ReplaceAll(flagName, "\n", "")
+	safeFlagName = strings.ReplaceAll(safeFlagName, "\r", "")
 
 	// 1. Tentar buscar do Cache (Redis)
 	val, err := a.RedisClient.Get(ctx, cacheKey).Result()
 	if err == nil {
 		// Cache HIT
 		var info CombinedFlagInfo
-		if err := json.Unmarshal([]byte(val), &info); err == nil {
-			log.Printf("Cache HIT para flag '%s'", flagName)
+		unmarshalErr := json.Unmarshal([]byte(val), &info)
+		if unmarshalErr == nil {
+			slog.Info("Cache HIT", "flag", safeFlagName)
 			return &info, nil
 		}
 		// Se o unmarshal falhar, trata como cache miss
-		log.Printf("Erro ao desserializar cache para flag '%s': %v", flagName, err)
+		safeErr := strings.ReplaceAll(unmarshalErr.Error(), "\n", "")
+		safeErr = strings.ReplaceAll(safeErr, "\r", "")
+		slog.Warn("Erro ao desserializar cache",
+			"flag", safeFlagName,
+			"error", safeErr,
+		)
 	}
 
-	log.Printf("Cache MISS para flag '%s'", flagName)
+	slog.Info("Cache MISS", "flag", safeFlagName)
 	// 2. Cache MISS - Buscar dos serviços
 	info, err := a.fetchFromServices(flagName)
 	if err != nil {
@@ -90,7 +99,9 @@ func (a *App) fetchFromServices(flagName string) (*CombinedFlagInfo, error) {
 		return nil, flagErr
 	}
 	if ruleErr != nil {
-		log.Printf("Aviso: Nenhuma regra de segmentação encontrada para '%s'. Usando padrão.", flagName)
+		safeFlagName := strings.ReplaceAll(flagName, "\n", "")
+		safeFlagName = strings.ReplaceAll(safeFlagName, "\r", "")
+		slog.Warn("Nenhuma regra de segmentação encontrada; usando padrão", "flag", safeFlagName)
 	}
 
 	return &CombinedFlagInfo{
@@ -121,7 +132,7 @@ func (a *App) fetchFlag(flagName string) (*Flag, error) {
 		return nil, fmt.Errorf("flag-service retornou status %d", resp.StatusCode)
 	}
 
-	body, _ := ioutil.ReadAll(resp.Body)
+	body, _ := io.ReadAll(resp.Body)
 	var flag Flag
 	if err := json.Unmarshal(body, &flag); err != nil {
 		return nil, fmt.Errorf("erro ao desserializar resposta do flag-service: %w", err)
@@ -149,7 +160,7 @@ func (a *App) fetchRule(flagName string) (*TargetingRule, error) {
 		return nil, fmt.Errorf("targeting-service retornou status %d", resp.StatusCode)
 	}
 
-	body, _ := ioutil.ReadAll(resp.Body)
+	body, _ := io.ReadAll(resp.Body)
 	var rule TargetingRule
 	if err := json.Unmarshal(body, &rule); err != nil {
 		return nil, fmt.Errorf("erro ao desserializar resposta do targeting-service: %w", err)
@@ -173,7 +184,9 @@ func (a *App) runEvaluationLogic(info *CombinedFlagInfo, userID string) bool {
 		// Converte o 'value' (que é interface{}) para float64
 		percentage, ok := rule.Value.(float64)
 		if !ok {
-			log.Printf("Erro: valor da regra de porcentagem não é um número para a flag '%s'", info.Flag.Name)
+			safeFlagName := strings.ReplaceAll(info.Flag.Name, "\n", "")
+			safeFlagName = strings.ReplaceAll(safeFlagName, "\r", "")
+			slog.Error("Valor da regra de porcentagem não é um número", "flag", safeFlagName)
 			return false
 		}
 

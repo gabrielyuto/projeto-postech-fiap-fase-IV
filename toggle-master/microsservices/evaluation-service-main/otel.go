@@ -7,8 +7,8 @@ import (
 	"os"
 
 	"go.opentelemetry.io/contrib/bridges/otelslog"
+	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp"
-	"go.opentelemetry.io/otel/log/global"
 	sdklog "go.opentelemetry.io/otel/sdk/log"
 	"go.opentelemetry.io/otel/sdk/resource"
 	semconv "go.opentelemetry.io/otel/semconv/v1.26.0"
@@ -17,7 +17,7 @@ import (
 func initLogger(ctx context.Context) (func(context.Context) error, error) {
 	serviceName := os.Getenv("OTEL_SERVICE_NAME")
 	if serviceName == "" {
-		serviceName = "auth-service"
+		serviceName = "evaluation-service"
 	}
 
 	stdoutHandler := slog.NewTextHandler(os.Stdout, nil)
@@ -53,7 +53,7 @@ func initLogger(ctx context.Context) (func(context.Context) error, error) {
 		sdklog.WithProcessor(sdklog.NewBatchProcessor(exporter)),
 	)
 
-	global.SetLoggerProvider(loggerProvider)
+	otel.SetLoggerProvider(loggerProvider)
 
 	otelHandler := otelslog.NewLogger(serviceName).Handler()
 	slog.SetDefault(slog.New(&multiHandler{
