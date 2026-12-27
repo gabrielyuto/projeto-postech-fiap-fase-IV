@@ -50,13 +50,13 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version-file: ${{ env.GO_VERSION_FILE }}
-          cache-dependency-path: toggle-master/microsservices/evaluation-service-main/go.sum
+          cache-dependency-path: ${{ env.BUILD_CONTEXT }}/go.sum
 
       - name: 🔍 golangci-lint
         uses: golangci/golangci-lint-action@v8
         with:
-          version: v2.5
-          working-directory: toggle-master/microsservices/evaluation-service-main
+          version: latest
+          working-directory: ${{ env.BUILD_CONTEXT }}
           args: --timeout=5m
 
   security:
@@ -70,11 +70,11 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version-file: ${{ env.GO_VERSION_FILE }}
-          cache-dependency-path: toggle-master/microsservices/evaluation-service-main/go.sum
+          cache-dependency-path: ${{ env.BUILD_CONTEXT }}/go.sum
 
       # ---------------- SCA ----------------
       - name: 🔒 SCA - govulncheck (informativo)
-        working-directory: toggle-master/microsservices/evaluation-service-main
+        working-directory: ${{ env.BUILD_CONTEXT }}
         continue-on-error: true
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@latest
@@ -84,7 +84,7 @@ jobs:
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
-          scan-ref: toggle-master/microsservices/evaluation-service-main
+          scan-ref: ${{ env.BUILD_CONTEXT }}
           scanners: vuln
           severity: CRITICAL
           ignore-unfixed: true
@@ -93,7 +93,7 @@ jobs:
 
       # ---------------- SAST ----------------
       - name: 🛑 SAST - gosec (bloqueia em HIGH)
-        working-directory: toggle-master/microsservices/evaluation-service-main
+        working-directory: ${{ env.BUILD_CONTEXT }}
         run: |
           go install github.com/securego/gosec/v2/cmd/gosec@latest
           gosec -severity high -confidence medium -exclude-dir=vendor ./...
