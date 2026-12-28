@@ -39,7 +39,7 @@ images:
   newTag: sha-d3e66bedd090074eff21b1d8dbb956d658aba050
 - name: evaluation-service
   newName: 920669927395.dkr.ecr.us-east-1.amazonaws.com/evaluation-service
-  newTag: sha-994304473b165a91e1b6caf1549c26228aa81a82
+  newTag: sha-d3e66bedd090074eff21b1d8dbb956d658aba050
 - name: flag-service
   newName: 920669927395.dkr.ecr.us-east-1.amazonaws.com/flag-service
   newTag: sha-d3e66bedd090074eff21b1d8dbb956d658aba050
