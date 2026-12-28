@@ -42,7 +42,7 @@ images:
   newTag: sha-994304473b165a91e1b6caf1549c26228aa81a82
 - name: flag-service
   newName: 920669927395.dkr.ecr.us-east-1.amazonaws.com/flag-service
-  newTag: sha-71a54f5354595c52606c6ca4d48c321e7409e910
+  newTag: sha-d3e66bedd090074eff21b1d8dbb956d658aba050
 - name: targeting-service
   newName: 920669927395.dkr.ecr.us-east-1.amazonaws.com/targeting-service
   newTag: sha-994304473b165a91e1b6caf1549c26228aa81a82
